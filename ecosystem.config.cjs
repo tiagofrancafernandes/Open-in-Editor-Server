@@ -10,7 +10,7 @@ module.exports = {
             env: {
                 NODE_ENV: 'development',
                 FRONTEND_PROJECT_ROOT: 'auto',
-                EDITOR_OPEN_CMD: 'antigravity -g', // 'code -g' | 'antigravity -g'
+                EDITOR_OPEN_CMD: 'code -g', // 'code -g' | 'antigravity -g'
                 LISTEN_HOST: '0.0.0.0',
                 LISTEN_PORT: '3333',
 
@@ -26,7 +26,7 @@ module.exports = {
             env_production: {
                 NODE_ENV: 'production',
                 FRONTEND_PROJECT_ROOT: 'auto',
-                EDITOR_OPEN_CMD: 'antigravity -g', // 'code -g' | 'antigravity -g'
+                EDITOR_OPEN_CMD: 'code -g', // 'code -g' | 'antigravity -g'
                 LISTEN_HOST: '0.0.0.0',
                 LISTEN_PORT: '3333',
             },

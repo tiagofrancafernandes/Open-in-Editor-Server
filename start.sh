@@ -39,6 +39,22 @@ if [ ! -f "$CONFIG_FILE" ]; then
     exit 1
 fi
 
+DEFAULT_LOGS_DIR_PATH="${HOME}/.pm2/logs"
+DEFAULT_LOG_FILE_PATH="${DEFAULT_LOGS_DIR_PATH}/open-in-editor-server-out.log"
+
+if [[ -d "${DEFAULT_LOGS_DIR_PATH}" ]]; then
+    sudo chown $USER:$USER -R "${DEFAULT_LOGS_DIR_PATH}"
+else
+    mkdir -p "${DEFAULT_LOGS_DIR_PATH}"
+    sudo chown $USER:$USER -R "${DEFAULT_LOGS_DIR_PATH}"
+    sudo chmod 777 -R "${DEFAULT_LOGS_DIR_PATH}"
+fi
+
+if [[ ! -f "${DEFAULT_LOG_FILE_PATH}" ]]; then
+    touch "${DEFAULT_LOG_FILE_PATH}"
+    sudo chown $USER:$USER -R "${DEFAULT_LOGS_DIR_PATH}"
+fi
+
 if [[ "$1" = ""  || -z "$1" ]]; then
     # Remove primeiro argumento para passar o resto
     shift 2>/dev/null || true
