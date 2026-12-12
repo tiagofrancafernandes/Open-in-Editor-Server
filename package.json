@@ -1,7 +1,8 @@
 {
     "type": "module",
     "scripts": {
-        "start": "bash ./start.sh --env development",
+        "start": "bash ./start.sh --cwd \"$(pwd -P)\" --env development",
+        "old:start": "bash ./start.sh --env development",
         "start:prod": "bash ./start.sh ecosystem.prod.cjs --env production",
         "dev": "bash ./start.sh --env development",
         "dev:watch": "bash ./start.sh --watch --env development",

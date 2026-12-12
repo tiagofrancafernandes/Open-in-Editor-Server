@@ -517,19 +517,48 @@ const server = http.createServer((req, res) => {
 
         // mapear path do container → host
         const mappedPath = callFn(() => {
-            let value = [
-                FRONTEND_PROJECT_ROOT,
-                String(path || '')
-                    .replace('/app', '')
-                    .replace(/^(\/){2,}/g, '')
-                    .trim(),
-            ]
+            const rawPath = String(path || '').trim();
+
+            if (
+                rawPath.startsWith('/') &&
+                ((appBasePathRemoteMap?.local && rawPath.startsWith(appBasePathRemoteMap.local.replace(/\/+$/, ''))) ||
+                    rawPath.startsWith('/mnt/') ||
+                    rawPath.startsWith('/home/'))
+            ) {
+                return rawPath;
+            }
+
+            let cleanPath = rawPath;
+            if (cleanPath.startsWith('/app/') || cleanPath === '/app') {
+                cleanPath = cleanPath.replace(/^\/app(?=\/|$)/, '');
+            }
+
+            let value = [FRONTEND_PROJECT_ROOT, cleanPath.replace(/^(\/){2,}/g, '').trim()]
                 .filter((v) => typeof v === 'string' && v.trim())
                 .map((v) => v.replace(/(\/){1,}$/g, ''))
                 .join('/');
 
-            if (appBasePathRemoteMap?.local?.trim() && (appBasePathRemoteMap?.local?.trim() !== '/')) {
-                value = value.replace(appBasePathRemoteMap?.remote || '', appBasePathRemoteMap?.local || '');
+            if (appBasePathRemoteMap?.local?.trim() && appBasePathRemoteMap?.local?.trim() !== '/') {
+                const localBase = appBasePathRemoteMap.local.trim();
+                const remoteBase = (appBasePathRemoteMap.remote || '').trim();
+
+                if (remoteBase && value.startsWith(remoteBase)) {
+                    value = value.replace(remoteBase, localBase);
+                } else if (!value.startsWith(localBase)) {
+                    let cleanValue = value.replace(/^\//, '');
+                    const localBaseNoSlash = localBase.replace(/\/+$/, '');
+                    const lastTwoSegments = localBaseNoSlash.split('/').slice(-2).join('/');
+                    const lastOneSegment = localBaseNoSlash.split('/').slice(-1).join('/');
+
+                    if (lastTwoSegments && cleanValue.startsWith(lastTwoSegments + '/')) {
+                        cleanValue = cleanValue.slice(lastTwoSegments.length + 1);
+                    } else if (lastOneSegment && cleanValue.startsWith(lastOneSegment + '/')) {
+                        cleanValue = cleanValue.slice(lastOneSegment.length + 1);
+                    }
+
+                    const separator = localBase.endsWith('/') ? '' : '/';
+                    value = `${localBase}${separator}${cleanValue}`;
+                }
             }
 
             if (['null', 'undefined'].includes(value)) {

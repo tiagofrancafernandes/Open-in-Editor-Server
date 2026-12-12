@@ -577,6 +577,53 @@ git commit -m "refactor: update config demo"
 5. Commit with a descriptive message
 
 ---
+## Vite config
+```js
+export default defineConfig({
+    // ...
+    server: {
+        proxy: {
+            '/__open-in-editor': {
+                target: [
+                    process.env.OPEN_IN_EDITOR_URL || 'http://host.docker.internal:3333',
+                    `?profile=hourledger-frontend&dry_run=0`,
+                ].join(''),
+                changeOrigin: true,
+            },
+        },
+    },
+    // ...
+})
+
+```
+## Nuxt v3/v4
+```js
+export default defineNuxtConfig({
+    devtools: {
+        enabled: true,
+    },
+    vite: {
+        plugins: [tailwindcss()],
+        server: {
+            proxy: {
+                '/__open-in-editor': {
+                    target: [
+                        process.env.OPEN_IN_EDITOR_URL || 'http://host.docker.internal:3333',
+                        `?profile=aurea-web&dry_run=0`,
+                    ].join(''),
+                    changeOrigin: true,
+                },
+            },
+        },
+    },
+})
+```
+
+### Demo request to open in editor
+```http
+GET http://host.docker.internal:3333/__open-in-editor?file=app/pages/login.vue:5:2&profile=aurea-web
+```
+---
 
 ## 📞 Support
 
