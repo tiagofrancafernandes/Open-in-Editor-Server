@@ -5,6 +5,7 @@ module.exports = {
     apps: [
         {
             name: 'open-in-editor-server',
+            cwd: __dirname,
             script: './open-in-editor-server.js',
             // watch: '.',
             env: {
