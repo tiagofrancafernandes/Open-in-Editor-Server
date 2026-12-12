@@ -626,6 +626,20 @@ const server = http.createServer(async (req, res) => {
                 demoLinks: {
                     dryRunMode: getDemoLink({ url, dryRun: 1, runInfo: 0 }),
                     open: getDemoLink({ url, dryRun: 0, runInfo: 0 }),
+                    localhost: 'http://localhost:3333/__open-in-editor?file=package.json:2:3&project_root=/projetos/projeto',
+                    dockerInternal:
+                        'http://host.docker.internal:3333/__open-in-editor?file=package.json:2:3&project_root=/projetos/projeto',
+                },
+                acceptableParams: {
+                    file: 'Arquivo alvo. Padrão "arquivo:linha:coluna". Exemplo ?file=arquivo.js:2:4 (aliases: goTo, go_to)',
+                    profile: 'Nome do profile configurado. Exemplo ?profile=my-project',
+                    editor: 'Nome do editor. Exemplo ?editor=code',
+                    open_cmd: 'Comando para abrir o editor. Exemplo ?open_cmd=code -g',
+                    open: 'Abrir arquivo (on | true | 1 | yes | off | false | 0 | no)',
+                    dry_run: 'Modo simulação (on | true | 1 | yes) (aliases: dryRun, dryRunMode)',
+                    project_root: 'Pasta raiz do projeto. Exemplo ?project_root=/projetos/projeto',
+                    app_base_path_remote_map: 'Mapeamento local:remoto. Exemplo ?app_base_path_remote_map=/local:/remote',
+                    runInfo: 'Exibir informações de execução (on | true | 1 | yes) (alias: debug)',
                 },
                 statusCode: res.statusCode,
                 runInfo,
