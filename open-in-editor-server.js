@@ -445,7 +445,7 @@ function getRunInfo(extra = {}) {
     };
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
     setResponseObject(res);
     __RUNTIME_ITEMS['res'] = res;
     __RUNTIME_ITEMS['res2'] = res;
