@@ -6,6 +6,9 @@
  * ?file=%2Fapp%2Fapp%2Fcomponents%2Fsearch%2FVehicleFilters.vue%3A197%3A10
  * /__open-in-editor?file=%2Fapp%2Fapp%2Fcomponents%2Fsearch%2FVehicleFilters.vue%3A197%3A10
  * /_nuxt/__open-in-editor?file=%2Fapp%2Fapp%2Fcomponents%2Fsearch%2FVehicleFilters.vue%3A197%3A10
+ *
+ * http://localhost:3333/?file=nuxt.config.ts:5:2&project_root=/mnt/ext4_arquivos/projects/tiago/EFISM-Service-Control/apps/site/
+ * http://host.docker.internal:3333/?file=nuxt.config.ts:5:2&project_root=/mnt/ext4_arquivos/projects/tiago/EFISM-Service-Control/apps/site/
  */
 
 /*eslint no-undef: "off"*/
@@ -15,10 +18,12 @@ import { fileURLToPath, URL } from 'node:url';
 import http from 'node:http';
 import { exec } from 'node:child_process';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 
-const projectCwd = process.cwd();
+const OPEN_IN_EDITOR_PROJECT_CWD = process.cwd();
 const packageJsonFile = path.resolve(process.cwd(), './package.json') || './package.json';
 
+const RESPONSE_DEBUG_LOG_FILE_PATH = process.env.RESPONSE_DEBUG_LOG_FILE_PATH || path.join(os.tmpdir(), 'open-in-editor-server_debug_log.json');
 const CONFIG_PATH = process.env.CONFIG_PATH || null;
 const CONFIG_BASE_DIR = process.env.CONFIG_BASE_DIR || process.cwd();
 const configFileName = 'app.config.js';
@@ -67,8 +72,8 @@ let demoLink = '';
 const REMAP_SPLIT_STR = process.env.REMAP_SPLIT_STR || ':'; // on windows, use '=>'
 
 const DEFAULT_LOCAL_ROOT_PATH = process.env.DEFAULT_LOCAL_ROOT_PATH || '/tmp/current-projet-root';
-const LOCAL_ROOT_PATH = process.env.LOCAL_ROOT_PATH || projectCwd;
-const REMOTE_ROOT_PATH = process.env.REMOTE_ROOT_PATH || projectCwd;
+const LOCAL_ROOT_PATH = process.env.LOCAL_ROOT_PATH || null;
+const REMOTE_ROOT_PATH = process.env.REMOTE_ROOT_PATH || null;
 
 // APP_BASE_PATH_REMOTE_MAP="[LOCAL_ROOT_PATH]:[REMOTE_ROOT_PATH]"
 const APP_BASE_PATH_REMOTE_MAP =
@@ -76,7 +81,7 @@ const APP_BASE_PATH_REMOTE_MAP =
     (LOCAL_ROOT_PATH && REMOTE_ROOT_PATH ? `${LOCAL_ROOT_PATH}${REMAP_SPLIT_STR}${REMOTE_ROOT_PATH}` : null);
 
 const LISTEN_HOST = process.env.LISTEN_HOST || '0.0.0.0';
-const LISTEN_PORT = Number(process.env.LISTEN_PORT || 0) || 3001;
+const LISTEN_PORT = Number(process.env.LISTEN_PORT || 0) || 3333;
 /*eslint-enable*/
 
 const __RUNTIME_ITEMS = {};
@@ -358,10 +363,11 @@ function sendResponse(res, content, statusCode = null, headers = null) {
     return res.end(responseData);
 }
 
-function sendResponseAsJson(res, content = null, statusCode = null, headers = null) {
+async function sendResponseAsJson(res, content = null, statusCode = null, headers = null) {
+    statusCode = isNumeric(statusCode) ? statusCode : isNumeric(content) ? content : 200;
+
     if (!isValidResponseObject(res)) {
         headers = isNull(headers) && isObject(statusCode) ? statusCode : isObject(headers) ? headers : null;
-        statusCode = isNumeric(statusCode) ? statusCode : isNumeric(content) ? content : 200;
         content = res;
         res = isValidResponseObject(res) ? res : (__RUNTIME_ITEMS['res'] ?? __RUNTIME_ITEMS['res2'] ?? null);
     }
@@ -370,7 +376,18 @@ function sendResponseAsJson(res, content = null, statusCode = null, headers = nu
 
     headers['Content-Type'] = 'application/json';
 
-    return sendResponse(res, JSON.stringify(content), statusCode, headers);
+    if (RESPONSE_DEBUG_LOG_FILE_PATH) {
+        const data = {
+            headers,
+            statusCode,
+            content,
+        };
+
+        const filePath = RESPONSE_DEBUG_LOG_FILE_PATH;
+        await fs.writeFile(filePath, JSON.stringify(data, null, 4), 'utf8');
+    }
+
+    return await sendResponse(res, JSON.stringify(content), statusCode, headers);
 }
 
 function getDemoLink(extra = {}) {
@@ -400,7 +417,7 @@ function getDemoLink(extra = {}) {
     urlParams.set('file', `${packageJsonFile}:7:39`);
 
     let localRootPath = LOCAL_ROOT_PATH;
-    let remoteRootPath = REMOTE_ROOT_PATH || projectCwd;
+    let remoteRootPath = REMOTE_ROOT_PATH || null;
 
     let appBasePathRemoteMap = APP_BASE_PATH_REMOTE_MAP || `${localRootPath}${REMAP_SPLIT_STR}${remoteRootPath}`;
 
@@ -604,7 +621,7 @@ const server = http.createServer((req, res) => {
 
         if (isInvalidFile) {
             res.statusCode = 400;
-            return sendResponseAsJson({
+            await sendResponseAsJson({
                 message: 'Invalid file or missing file param',
                 demoLinks: {
                     dryRunMode: getDemoLink({ url, dryRun: 1, runInfo: 0 }),
@@ -612,26 +629,36 @@ const server = http.createServer((req, res) => {
                 },
                 statusCode: res.statusCode,
                 runInfo,
+                urlParams,
+                projectRoot,
+                reqBaseHost,
+                url,
+                urlPath,
+                uri,
                 try: {
                     runInfo: 1,
                 },
             });
+
+            return
         }
 
-        exec(cmd, (err, stdout, stderr) => {
+        exec(cmd, async (err, stdout, stderr) => {
             if (err) {
                 console.error(err);
                 res.statusCode = 500;
-                return sendResponseAsJson({
+                await sendResponseAsJson({
                     message: 'Error opening editor',
                     statusCode: 500,
                     error: err?.message,
                     'res.statusCode': res.statusCode,
                     runInfo,
                 });
+
+                return
             }
 
-            sendResponseAsJson({
+            await sendResponseAsJson({
                 stdout,
                 stderr,
                 targetInfo: {
@@ -651,6 +678,12 @@ const server = http.createServer((req, res) => {
                 dryRunMode,
                 profile,
                 profileData,
+                urlParams,
+                projectRoot,
+                reqBaseHost,
+                url,
+                urlPath,
+                uri,
                 runInfo,
             });
         });
