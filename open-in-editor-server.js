@@ -29,6 +29,48 @@ const CONFIG_BASE_DIR = process.env.CONFIG_BASE_DIR || process.cwd();
 const configFileName = 'app.config.js';
 const configPath = CONFIG_PATH || path.resolve(CONFIG_BASE_DIR, configFileName);
 
+const EDITORS = [
+    {
+        name: 'code',
+        aliases: ['code', 'vscode', 'vs-code', 'vs'],
+        cmd: [
+            'code',
+            '-g'
+        ],
+    },
+    {
+        name: 'antigravity',
+        aliases: ['antigravity', 'antigravity-ide', 'agy', 'ag'],
+        cmd: [
+            'code',
+            '-g'
+        ],
+    },
+];
+
+/**
+ * Resolve an editor entry from EDITORS by matching name or aliases (case-insensitive).
+ * Returns null if no match is found.
+ */
+function resolveEditor(editorParam) {
+    if (!editorParam || typeof editorParam !== 'string') {
+        return null;
+    }
+
+    const normalized = editorParam.trim().toLowerCase();
+    if (!normalized) {
+        return null;
+    }
+
+    return (
+        EDITORS.find(
+            (item) =>
+                item.name?.toLowerCase() === normalized ||
+                item.aliases?.some((alias) => alias.toLowerCase() === normalized)
+        ) || null
+    );
+}
+
 async function getFinalConfig() {
     // 1. Define your default values
     const defaultConfig = {
@@ -466,8 +508,9 @@ const server = http.createServer(async (req, res) => {
         const profile = urlParams.get('profile') || null;
         const profileData = getProfile(profile);
 
-        const editor = urlParams.get('editor') || null;
-        openCmd = urlParams.get('open_cmd') || getOpenCmd(profileData);
+        const editor = resolveEditor(urlParams.get('editor'));
+        const openCmdParam = urlParams.get('open_cmd')?.trim() || null;
+        openCmd = openCmdParam || editor?.cmd?.join(' ') || getOpenCmd(profileData);
         const file = urlParams.get('file') || urlParams.get('goTo') || urlParams.get('go_to');
 
         if (['on', 'true', '1', 'yes'].includes(urlParams.get('open'))) {
